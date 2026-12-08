@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Nomi, Cose, Città - Family Edition</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; padding: 0; background-color: var(--bg); color: var(--text);
+      display: flex; justify-content: center; min-height: 100vh;
+    }
+    .container {
+      width: 100%; max-width: 600px; padding: 16px; display: flex; flex-direction: column; gap: 16px;
+    }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    h1, h2, h3 { margin: 0 0 12px 0; text-align: center; }
+    h1 { font-size: 1.6rem; color: var(--accent); }
+    
+    input[type="text"] {
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 2px solid var(--card-light);
+      background: var(--bg); color: var(--text); font-size: 1rem; outline: none; transition: 0.2s;
+    }
+    input[type="text"]:focus { border-color: var(--primary); }
+
+    button {
+      width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem;
+      font-weight: 700; cursor: pointer; transition: 0.2s; color: white; background: var(--primary);
+    }
+    button:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.btn-success { background: var(--success); }
+    button.btn-danger { background: var(--danger); }
+    button.btn-accent { background: var(--accent); color: #000; }
+
+    .hidden { display: none !important; }
+
+    /* Lobby & Players */
+    .room-badge {
+      background: var(--card-light); padding: 8px 14px; border-radius: 8px;
+      text-align: center; font-weight: bold; letter-spacing: 1px; margin-bottom: 12px;
+    }
+    .player-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .player-chip {
+      background: var(--card-light); padding: 6px 12px; border-radius: 20px;
+      font-size: 0.9rem; display: flex; align-items: center; gap: 6px;
+    }
+    .player-chip.host { border: 1px solid var(--accent); color: var(--accent); }
+
+    /* Chat */
+    .chat-box {
+      background: var(--bg); border-radius: 12px; padding: 12px;
+      height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      border: 1px solid var(--card-light); margin-bottom: 10px;
+    }
+    .chat-msg { font-size: 0.9rem; line-height: 1.3; }
+    .chat-msg strong { color: var(--accent); }
+    .chat-input-row { display: flex; gap: 8px; }
+    .chat-input-row input { flex: 1; }
+    .chat-input-row button { width: auto; padding: 0 18px; }
+
+    /* Game Screen */
+    .game-header {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--card-light); padding: 12px 18px; border-radius: 12px;
+    }
+    .letter-box {
+      font-size: 2.2rem; font-weight: 900; color: var(--accent);
+      background: var(--bg); width: 60px; height: 60px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .timer-box { font-size: 1.8rem; font-weight: 800; color: var(--success); }
+    .timer-box.urgent { color: var(--danger); animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: 0.5; } }
+
+    .category-group { margin-bottom: 12px; }
+    .category-group label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
+
+    /* Review / Scores */
+    .cat-review-block { margin-bottom: 18px; background: var(--bg); padding: 12px; border-radius: 12px; }
+    .cat-review-title { font-weight: 700; color: var(--accent); margin-bottom: 8px; border-bottom: 1px solid var(--card-light); padding-bottom: 4px; }
+    .ans-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px; border-radius: 8px; margin-bottom: 4px; background: var(--card);
+      cursor: pointer; transition: 0.15s;
+    }
+    .ans-row.invalid { text-decoration: line-through; opacity: 0.5; background: #3f1d1d; }
+    .pts-badge {
+      background: var(--primary); padding: 2px 8px; border-radius: 6px; font-weight: bold; font-size: 0.85rem;
+    }
+    .ans-row.invalid .pts-badge { background: var(--danger); }
+
+    .leaderboard-row {
+      display: flex; justify-content: space-between; padding: 10px 14px;
+      background: var(--bg); border-radius: 8px; margin-bottom: 6px; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- SCHERMATA 1: ACCESSO -->
+  <div id="screen-login" class="card">
+    <h1>🎲 Nomi, Cose, Città</h1>
+    <p style="text-align:center; color:var(--text-muted); margin-bottom:20px;">Edizione Famiglia (2-10 Giocatori)</p>
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <input type="text" id="input-name" placeholder="Il tuo nome (es. Joey)" maxlength="15">
+      <input type="text" id="input-room" placeholder="Codice Stanza (es. FAMIGLIA)" maxlength="15" style="text-transform:uppercase;">
+      <button onclick="joinRoom()">Entra nella Stanza</button>
+    </div>
+  </div>
+
+  <!-- SCHERMATA 2: LOBBY + CHAT -->
+  <div id="screen-lobby" class="card hidden">
+    <div class="room-badge">STANZA: <span id="display-room"></span></div>
+    <h3>Giocatori Connessi (<span id="player-count">0</span>/10)</h3>
+    <div id="player-list" class="player-list"></div>
+
+    <h3>💬 Chat della Lobby</h3>
+    <div id="lobby-chat" class="chat-box"></div>
+    <div class="chat-input-row">
+      <input type="text" id="lobby-chat-input" placeholder="Scrivi un messaggio..." onkeypress="if(event.key==='Enter') sendChat('lobby-chat-input')">
+      <button onclick="sendChat('lobby-chat-input')">Invia</button>
+    </div>
+
+    <div id="host-controls" class="hidden" style="margin-top:16px;">
+      <button class="btn-success" onclick="startRound()">🚀 Avvia Round per Tutti</button>
+    </div>
+    <p id="wait-host-msg" style="text-align:center; color:var(--text-muted); font-size:0.9rem; margin-top:14px;">
+      In attesa che chi ha creato la stanza avvii il round...
+    </p>
+  </div>
+
+  <!-- SCHERMATA 3: GIOCO -->
+  <div id="screen-game" class="card hidden">
+    <div class="game-header">
+      <div>
+        <div style="font-size:0.8rem; color:var(--text-muted);">LETTERA</div>
+        <div id="game-letter" class="letter-box">A</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:0.8rem; color:var(--text-muted);">ROUND</div>
+        <div id="game-round" style="font-size:1.4rem; font-weight:bold;">1</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.8rem; color:var(--text-muted);">TEMPO</div>
+        <div id="game-timer" class="timer-box">60</div>
+      </div>
+    </div>
+
+    <div id="categories-container" style="margin-top:16px;"></div>
+
+    <button id="btn-stop" class="btn-danger" style="margin-top:10px;" onclick="triggerStop()">🛑 STOP! Ho finito!</button>
+  </div>
+
+  <!-- SCHERMATA 4: PUNTEGGI E REVISIONE -->
+  <div id="screen-review" class="card hidden">
+    <h2>📊 Risultati Round <span id="review-round"></span></h2>
+    <p style="text-align:center; font-size:0.85rem; color:var(--text-muted); margin-top:-8px;">
+      Tocca una risposta per annullarla se non è valida
+    </p>
+
+    <div id="review-container"></div>
+
+    <h3>🏆 Classifica Generale</h3>
+    <div id="leaderboard-container" style="margin-bottom:16px;"></div>
+
+    <h3>💬 Commenti</h3>
+    <div id="review-chat" class="chat-box" style="height:130px;"></div>
+    <div class="chat-input-row" style="margin-bottom:16px;">
+      <input type="text" id="review-chat-input" placeholder="Commenta le risposte..." onkeypress="if(event.key==='Enter') sendChat('review-chat-input')">
+      <button onclick="sendChat('review-chat-input')">Invia</button>
+    </div>
+
+    <div id="host-next-controls" class="hidden">
+      <button class="btn-accent" onclick="startRound()">➡️ Prossimo Round</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getDatabase, ref, set, get, push, onValue, update, onDisconnect } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAHmsRSzmjy17A2TjHTytQBsq5_BKu_kpI",
+    authDomain: "nomi-cose-citta-735c2.firebaseapp.com",
+    databaseURL: "https://nomi-cose-citta-735c2-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "nomi-cose-citta-735c2",
+    storageBucket: "nomi-cose-citta-735c2.firebasestorage.app",
+    messagingSenderId: "527628566384",
+    appId: "1:527628566384:web:0bdee33658a77fd29459b5",
+    measurementId: "G-26MR31X2QD"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const CATEGORIES = ["Nome", "Cosa", "Città", "Animale", "Cibo", "Mestiere"];
+  const LETTERS = "ABCDEFGILMNOPQRSTUVZ";
+  const ROUND_SECONDS = 60;
+
+  let myId = "p_" + Math.random().toString(36).substr(2, 9);
+  let myName = "";
+  let roomCode = "";
+  let isHost = false;
+  let timerInterval = null;
+  let currentRound = 0;
+  let currentLetter = "";
+  let hasSubmitted = false;
+
+  window.joinRoom = async function() {
+    myName = document.getElementById("input-name").value.trim();
+    roomCode = document.getElementById("input-room").value.trim().toUpperCase();
+
+    if (!myName || !roomCode) return alert("Inserisci sia il tuo nome che il codice stanza!");
+
+    const roomRef = ref(db, `rooms/${roomCode}`);
+    const snap = await get(roomRef);
+
+    if (!snap.exists()) {
+      isHost = true;
+      await set(roomRef, {
+        host: myId,
+        status: "lobby",
+        round: 0
+      });
+    } else {
+      const data = snap.val();
+      const players = data.players ? Object.keys(data.players) : [];
+      if (players.length >= 10) return alert("La stanza è piena (max 10 giocatori)!");
+      if (data.host === myId) isHost = true;
+    }
+
+    const playerRef = ref(db, `rooms/${roomCode}/players/${myId}`);
+    await set(playerRef, { name: myName, score: 0, online: true });
+    onDisconnect(playerRef).update({ online: false });
+
+    document.getElementById("display-room").innerText = roomCode;
+    showScreen("screen-lobby");
+    listenToRoom();
+  };
+
+  function listenToRoom() {
+    const roomRef = ref(db, `rooms/${roomCode}`);
+    onValue(roomRef, (snapshot) => {
+      const data = snapshot.val();
+      if (!data) return;
+
+      isHost = (data.host === myId);
+      updatePlayersUI(data.players || {});
+      updateChatUI(data.chat || {});
+
+      if (data.status === "lobby") {
+        showScreen("screen-lobby");
+        document.getElementById("host-controls").classList.toggle("hidden", !isHost);
+        document.getElementById("wait-host-msg").classList.toggle("hidden", isHost);
+      } 
+      else if (data.status === "playing") {
+        if (currentRound !== data.round) {
+          currentRound = data.round;
+          currentLetter = data.letter;
+          hasSubmitted = false;
+          setupGameUI(data.round, data.letter, data.endTime);
+        }
+        showScreen("screen-game");
+      } 
+      else if (data.status === "review") {
+        clearInterval(timerInterval);
+        if (!hasSubmitted) submitAnswers();
+        showScreen("screen-review");
+        renderReviewUI(data);
+        document.getElementById("host-next-controls").classList.toggle("hidden", !isHost);
+      }
+    });
+  }
+
+  function updatePlayersUI(players) {
+    const list = document.getElementById("player-list");
+    list.innerHTML = "";
+    let count = 0;
+    Object.entries(players).forEach(([id, p]) => {
+      if (p.online === false) return;
+      count++;
+      const chip = document.createElement("div");
+      chip.className = "player-chip" + (id === myId ? " host" : "");
+      chip.innerText = p.name + (id === myId ? " (Tu)" : "");
+      list.appendChild(chip);
+    });
+    document.getElementById("player-count").innerText = count;
+  }
+
+  window.sendChat = function(inputId) {
+    const input = document.getElementById(inputId);
+    const text = input.value.trim();
+    if (!text) return;
+    push(ref(db, `rooms/${roomCode}/chat`), {
+      sender: myName,
+      text: text,
+      ts: Date.now()
+    });
+    input.value = "";
+  };
+
+  function updateChatUI(chatData) {
+    const msgs = Object.values(chatData).sort((a, b) => a.ts - b.ts).slice(-30);
+    ["lobby-chat", "review-chat"].forEach(boxId => {
+      const box = document.getElementById(boxId);
+      box.innerHTML = msgs.map(m => `<div class="chat-msg"><strong>${escapeHtml(m.sender)}:</strong> ${escapeHtml(m.text)}</div>`).join("");
+      box.scrollTop = box.scrollHeight;
+    });
+  }
+
+  window.startRound = async function() {
+    const nextRound = currentRound + 1;
+    const randomLetter = LETTERS[Math.floor(Math.random() * LETTERS.length)];
+    const endTime = Date.now() + (ROUND_SECONDS * 1000);
+
+    await update(ref(db, `rooms/${roomCode}`), {
+      status: "playing",
+      round: nextRound,
+      letter: randomLetter,
+      endTime: endTime,
+      [`answers/${nextRound}`]: null,
+      [`invalid/${nextRound}`]: null
+    });
+  };
+
+  function setupGameUI(round, letter, endTime) {
+    document.getElementById("game-round").innerText = round;
+    document.getElementById("game-letter").innerText = letter;
+    document.getElementById("btn-stop").disabled = false;
+
+    const container = document.getElementById("categories-container");
+    container.innerHTML = CATEGORIES.map(cat => `
+      <div class="category-group">
+        <label>${cat} con la "${letter}"</label>
+        <input type="text" id="ans-${cat}" placeholder="${cat}..." autocomplete="off">
+      </div>
+    `).join("");
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      const timerEl = document.getElementById("game-timer");
+      timerEl.innerText = remaining;
+      timerEl.classList.toggle("urgent", remaining <= 10);
+
+      if (remaining <= 0) {
+        clearInterval(timerInterval);
+        submitAnswers();
+        if (isHost) {
+          update(ref(db, `rooms/${roomCode}`), { status: "review" });
+        }
+      }
+    }, 500);
+  }
+
+  window.triggerStop = async function() {
+    document.getElementById("btn-stop").disabled = true;
+    await submitAnswers();
+    await update(ref(db, `rooms/${roomCode}`), { status: "review" });
+  };
+
+  async function submitAnswers() {
+    if (hasSubmitted) return;
+    hasSubmitted = true;
+    const payload = {};
+    CATEGORIES.forEach(cat => {
+      const el = document.getElementById(`ans-${cat}`);
+      payload[cat] = el ? el.value.trim() : "";
+    });
+    await set(ref(db, `rooms/${roomCode}/answers/${currentRound}/${myId}`), payload);
+  }
+
+  function renderReviewUI(data) {
+    const r = data.round;
+    document.getElementById("review-round").innerText = r;
+    const players = data.players || {};
+    const roundAnswers = (data.answers && data.answers[r]) ? data.answers[r] : {};
+    const invalidMap = (data.invalid && data.invalid[r]) ? data.invalid[r] : {};
+
+    const container = document.getElementById("review-container");
+    container.innerHTML = "";
+
+    const roundPoints = {};
+    Object.keys(players).forEach(pid => roundPoints[pid] = 0);
+
+    CATEGORIES.forEach(cat => {
+      const wordCounts = {};
+      Object.entries(roundAnswers).forEach(([pid, ansObj]) => {
+        const raw = (ansObj[cat] || "").trim().toLowerCase();
+        const isInvalid = invalidMap[`${cat}_${pid}`] === true;
+        if (raw && raw.startsWith(data.letter.toLowerCase()) && !isInvalid) {
+          wordCounts[raw] = (wordCounts[raw] || 0) + 1;
+        }
+      });
+
+      let rowsHtml = "";
+      Object.entries(players).forEach(([pid, pInfo]) => {
+        const userAns = (roundAnswers[pid] && roundAnswers[pid][cat]) ? roundAnswers[pid][cat].trim() : "";
+        const norm = userAns.toLowerCase();
+        const isMarkedInvalid = invalidMap[`${cat}_${pid}`] === true;
+        const startsRight = norm.startsWith(data.letter.toLowerCase());
+
+        let pts = 0;
+        if (userAns && startsRight && !isMarkedInvalid) {
+          pts = wordCounts[norm] > 1 ? 5 : 10;
+        }
+        roundPoints[pid] = (roundPoints[pid] || 0) + pts;
+
+        rowsHtml += `
+          <div class="ans-row ${isMarkedInvalid || (!startsRight && userAns) ? 'invalid' : ''}" onclick="toggleInvalid('${cat}', '${pid}', ${isMarkedInvalid})">
+            <span><strong>${escapeHtml(pInfo.name)}:</strong> ${userAns ? escapeHtml(userAns) : '<em style="color:var(--text-muted)">(vuoto)</em>'}</span>
+            <span class="pts-badge">+${pts}</span>
+          </div>
+        `;
+      });
+
+      container.innerHTML += `
+        <div class="cat-review-block">
+          <div class="cat-review-title">${cat}</div>
+          ${rowsHtml}
+        </div>
+      `;
+    });
+
+    if (data.lastScoredRound !== r && isHost) {
+      const updates = { lastScoredRound: r };
+      Object.entries(roundPoints).forEach(([pid, pts]) => {
+        const prev = (players[pid] && players[pid].score) ? players[pid].score : 0;
+        updates[`players/${pid}/score`] = prev + pts;
+      });
+      update(ref(db, `rooms/${roomCode}`), updates);
+    }
+
+    const lb = document.getElementById("leaderboard-container");
+    const sorted = Object.entries(players).sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
+    lb.innerHTML = sorted.map(([pid, p], idx) => `
+      <div class="leaderboard-row">
+        <span>${idx + 1}. ${escapeHtml(p.name)} <small style="color:var(--success)">(+${roundPoints[pid] || 0})</small></span>
+        <span>${p.score || 0} pt</span>
+      </div>
+    `).join("");
+  }
+
+  window.toggleInvalid = function(cat, pid, currentState) {
+    set(ref(db, `rooms/${roomCode}/invalid/${currentRound}/${cat}_${pid}`), !currentState);
+  };
+
+  function showScreen(id) {
+    ["screen-login", "screen-lobby", "screen-game", "screen-review"].forEach(s => {
+      document.getElementById(s).classList.toggle("hidden", s !== id);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+</script>
+</body>
+</html>
